@@ -342,11 +342,13 @@ export function createEarthLandMaterial() {
       uniform vec3 uOutlineColor;
 
       ${GLSL_NOISE}
+      ${EARTH_CONTINENT_GLSL}
 
       void main() {
-        if (vLandMask < 0.12) discard;
-
         vec3 p = normalize(vLocalPos);
+        float fragLand = getContinentField(p);
+        if (fragLand < 0.12) discard;
+
         float biome = snoise(p * 3.5 + vec3(5.2));
         vec3 lushGreen = vec3(0.30, 0.58, 0.32);
         vec3 aridOchre = vec3(0.74, 0.64, 0.42);
@@ -354,7 +356,7 @@ export function createEarthLandMaterial() {
 
         // Mountain snow + polar ice caps
         float polar = smoothstep(0.74, 0.86, abs(p.y) + snoise(p * 6.0) * 0.05);
-        float peaks = smoothstep(0.34, 0.44, vLandMask);
+        float peaks = smoothstep(0.34, 0.44, fragLand);
         col = mix(col, vec3(0.95, 0.97, 1.0), max(polar, peaks * 0.7));
 
         gColor = vec4(col, 1.0);

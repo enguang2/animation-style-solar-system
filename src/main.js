@@ -8,6 +8,7 @@ import { createSun } from './scene/createSun.js';
 import { createPlanets } from './scene/createPlanets.js';
 import { createAsteroids } from './scene/createAsteroids.js';
 import { createBackdrop } from './scene/createBackdrop.js';
+import { createUfo } from './scene/createUfo.js';
 
 const canvas = document.getElementById('scene-canvas');
 const renderer = new THREE.WebGLRenderer({
@@ -81,6 +82,10 @@ const planets = createPlanets({
 });
 
 const asteroids = createAsteroids(solarSystemGroup);
+const ufo = createUfo({
+  opaqueScene: solarSystemGroup,
+  focusTargets: planets.focusTargets,
+});
 
 // Full-screen post-processing scenes
 const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -113,10 +118,16 @@ window.addEventListener('pointermove', (e) => {
 });
 
 // Simulation & UI state
+const urlParams = new URLSearchParams(window.location.search);
+const initialTime = parseFloat(urlParams.get('t'));
+const initialFocus = urlParams.get('focus');
+
 let isPaused = false;
 let speedMultiplier = 1.0;
-let simTime = 0;
-let activeFocus = 'overview';
+let simTime = Number.isFinite(initialTime) ? initialTime : 0;
+let activeFocus = initialFocus && (initialFocus === 'sun' || planets.focusTargets[initialFocus])
+  ? initialFocus
+  : 'overview';
 let userDraggedCamera = false;
 const focusWorldPos = new THREE.Vector3();
 const desiredCamPos = new THREE.Vector3();
@@ -156,12 +167,35 @@ speedSlider.addEventListener('input', (e) => {
 });
 
 focusButtons.forEach((btn) => {
+  btn.classList.toggle('active', btn.dataset.target === activeFocus);
   btn.addEventListener('click', () => {
     activeFocus = btn.dataset.target;
     userDraggedCamera = false;
     focusButtons.forEach((b) => b.classList.toggle('active', b === btn));
   });
 });
+
+// Snap camera cleanly if ?focus= or ?t= was passed on load
+if (simTime !== 0 || activeFocus !== 'overview') {
+  planets.update(simTime, simTime, camera, resolution);
+  solarSystemGroup.updateMatrixWorld(true);
+  if (activeFocus === 'sun') {
+    camera.position.set(0, 1.8, 7.6);
+    controls.target.set(0, 0, 0);
+  } else if (planets.focusTargets[activeFocus]) {
+    const { anchor, radius } = planets.focusTargets[activeFocus];
+    anchor.getWorldPosition(focusWorldPos);
+    const dist = activeFocus === 'saturn' ? radius * 6.8 : Math.max(radius * 5.2, 1.35);
+    const sunSideDir = focusWorldPos.clone().negate().normalize();
+    sunSideDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.72);
+    camera.position
+      .copy(focusWorldPos)
+      .addScaledVector(sunSideDir, dist)
+      .add(new THREE.Vector3(0, dist * 0.34, 0));
+    controls.target.copy(focusWorldPos);
+  }
+  controls.update();
+}
 
 // Responsive resize handling
 function handleResize() {
@@ -207,6 +241,7 @@ function animate(now) {
   sun.update(simTime, camera, resolution, dpr);
   planets.update(simTime, simDt, camera, resolution);
   asteroids.update(simTime);
+  ufo.update(simTime, camera);
   backdrop.update(simTime, resolution, dpr);
 
   // Smooth camera preset tracking (yields gracefully once user drags OrbitControls)
