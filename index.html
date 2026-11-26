@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cosmic Origins — Stylized Solar System</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.min.js",
+          "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene-canvas"></canvas>
+
+    <div class="hud pointer-events-none">
+      <header class="hud-top">
+        <div class="brand-block">
+          <span class="badge-dot"></span>
+          <div>
+            <p class="eyebrow">ACT 01 // COSMIC ORIGINS</p>
+            <h1 class="title">SOLAR SYSTEM</h1>
+          </div>
+        </div>
+
+        <div class="hud-actions pointer-events-auto">
+          <button id="btn-play" class="hud-btn active" type="button">Pause</button>
+          <button id="btn-outlines" class="hud-btn active" type="button">Ink Outlines</button>
+          <button id="btn-hatch" class="hud-btn" type="button">Monolith Hatch</button>
+        </div>
+      </header>
+
+      <footer class="hud-bottom">
+        <div class="legend-card">
+          <p class="eyebrow">CONTROLS</p>
+          <p class="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</p>
+        </div>
+
+        <div class="focus-bar pointer-events-auto">
+          <div class="focus-group" role="group" aria-label="Camera presets">
+            <button class="focus-btn active" data-target="overview" type="button">Overview</button>
+            <button class="focus-btn" data-target="sun" type="button">Sun</button>
+            <button class="focus-btn" data-target="earth" type="button">Terra</button>
+            <button class="focus-btn" data-target="giant" type="button">Ribbon Giant</button>
+            <button class="focus-btn" data-target="ringed" type="button">Ringed</button>
+          </div>
+
+          <label class="speed-control">
+            <span>Speed</span>
+            <input id="speed-slider" type="range" min="0" max="3" step="0.1" value="1" />
+            <span id="speed-value">1.0x</span>
+          </label>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
