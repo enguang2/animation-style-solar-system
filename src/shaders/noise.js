@@ -104,4 +104,33 @@ vec3 normalEncode(vec3 n) {
 vec3 normalDecode(vec3 enc) {
   return normalize(enc * 2.0 - 1.0);
 }
+
+// Multi-scale spherical crater field returning vec2(bowlDepth, rimHighlight)
+vec2 craterField(vec3 p, float scale) {
+  vec3 sp = p * scale;
+  vec3 ip = floor(sp);
+  vec3 fp = fract(sp);
+
+  float minDist = 1.5;
+  for (int z = -1; z <= 1; z++) {
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec3 neighbor = vec3(float(x), float(y), float(z));
+        vec3 cell = ip + neighbor;
+        vec3 randPt = vec3(
+          hash21(cell.xy + cell.z * 17.3),
+          hash21(cell.yz + cell.x * 31.7),
+          hash21(cell.zx + cell.y * 53.1)
+        );
+        vec3 diff = neighbor + randPt - fp;
+        minDist = min(minDist, length(diff));
+      }
+    }
+  }
+
+  float r = clamp(minDist * 1.6, 0.0, 1.0);
+  float bowl = smoothstep(0.65, 0.15, r);
+  float rim = smoothstep(0.82, 0.62, r) * smoothstep(0.45, 0.62, r);
+  return vec2(bowl, rim);
+}
 `;

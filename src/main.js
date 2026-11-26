@@ -27,16 +27,16 @@ const resolution = new THREE.Vector2();
 renderer.getDrawingBufferSize(resolution);
 
 // Camera & OrbitControls
-const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 200);
-const OVERVIEW_POS = new THREE.Vector3(0, 8.2, 30.0);
+const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 220);
+const OVERVIEW_POS = new THREE.Vector3(0, 12.2, 40.5);
 const OVERVIEW_TARGET = new THREE.Vector3(0, 0, 0);
 camera.position.copy(OVERVIEW_POS);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.minDistance = 3.2;
-controls.maxDistance = 54;
+controls.minDistance = 1.4;
+controls.maxDistance = 76;
 controls.target.copy(OVERVIEW_TARGET);
 
 // G-Buffer (MRT: albedo, world normal + lit flag, per-object outline color + depth texture)
@@ -223,11 +223,15 @@ function animate(now) {
       const { anchor, radius } = planets.focusTargets[activeFocus];
       anchor.getWorldPosition(focusWorldPos);
       controls.target.lerp(focusWorldPos, 0.1);
-      const radialOut = focusWorldPos.clone().normalize();
+
+      // 3/4 sunlit viewing angle so every planet shows its illuminated features + terminator
+      const dist = activeFocus === 'saturn' ? radius * 6.8 : Math.max(radius * 5.2, 1.35);
+      const sunSideDir = focusWorldPos.clone().negate().normalize();
+      sunSideDir.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.72);
       desiredCamPos
         .copy(focusWorldPos)
-        .addScaledVector(radialOut, radius * 5.2 + 2.2)
-        .add(new THREE.Vector3(0, radius * 2.2 + 0.8, 0));
+        .addScaledVector(sunSideDir, dist)
+        .add(new THREE.Vector3(0, dist * 0.34, 0));
       camera.position.lerp(desiredCamPos, 0.06);
     }
   }

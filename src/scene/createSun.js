@@ -8,13 +8,13 @@ import { GLSL_NOISE } from '../shaders/noise.js';
  */
 export function createSun({ depthTexture }) {
   // 1. Displaced Solar Sphere (G-Buffer)
-  const sunGeo = new THREE.IcosahedronGeometry(1.55, 5);
+  const sunGeo = new THREE.IcosahedronGeometry(1.75, 5);
   const sunMat = createSunMaterial();
   const sunMesh = new THREE.Mesh(sunGeo, sunMat);
   sunMesh.name = 'SunCore';
 
   // 2. Pulsing Radial Corona Billboard (Overlay, depth-occluded via tDepth)
-  const coronaGeo = new THREE.PlaneGeometry(7.2, 7.2);
+  const coronaGeo = new THREE.PlaneGeometry(7.8, 7.8);
   const coronaMat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     transparent: true,
@@ -23,8 +23,8 @@ export function createSun({ depthTexture }) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color('#ffb286') },
-      uStrength: { value: 1.45 },
+      uColor: { value: new THREE.Color('#ffb86c') },
+      uStrength: { value: 1.5 },
       tDepth: { value: depthTexture },
       uResolution: { value: new THREE.Vector2(1, 1) },
     },
@@ -87,7 +87,7 @@ export function createSun({ depthTexture }) {
     const v = Math.random();
     const theta = u * 2.0 * Math.PI;
     const phi = Math.acos(2.0 * v - 1.0);
-    const r = 1.56 + Math.random() * 0.15;
+    const r = 1.76 + Math.random() * 0.16;
 
     basePositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     basePositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);

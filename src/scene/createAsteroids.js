@@ -27,17 +27,18 @@ function buildRockGeometry(variantSeed) {
 }
 
 /**
- * Creates 3 instanced tilted asteroid belts (~540 floating tumbling rocks) inspired by t_ in SceneSolar.
+ * Creates 3 instanced Main Asteroid Belt rock groups (~285 tumbling rocks)
+ * orbiting realistically between Mars (5.75) and Jupiter (9.5).
  */
 export function createAsteroids(opaqueScene) {
   const group = new THREE.Group();
   group.name = 'AsteroidBelt';
-  group.position.set(0, -0.4, 0);
-  group.rotation.set(THREE.MathUtils.degToRad(8), 0, THREE.MathUtils.degToRad(-24));
+  group.position.set(0, 0, 0);
+  group.rotation.set(THREE.MathUtils.degToRad(3.5), 0, THREE.MathUtils.degToRad(-6.5));
   opaqueScene.add(group);
 
   const material = createAsteroidInstancedMaterial();
-  const perVariant = 85;
+  const perVariant = 95;
 
   for (let variant = 0; variant < 3; variant++) {
     const baseRock = buildRockGeometry(variant + 1);
@@ -51,9 +52,9 @@ export function createAsteroids(opaqueScene) {
 
     for (let i = 0; i < perVariant; i++) {
       const angle = (i / perVariant) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
-      const radiusOffset = (Math.random() - 0.5) * 3.4;
-      const yOffset = (Math.random() - 0.5) * 1.4;
-      const scale = 0.24 + Math.pow(Math.random(), 2.2) * 0.78;
+      const radiusOffset = (Math.random() - 0.5) * 1.7;
+      const yOffset = (Math.random() - 0.5) * 0.8;
+      const scale = 0.18 + Math.pow(Math.random(), 2.2) * 0.46;
 
       orbitParams[i * 4] = angle;
       orbitParams[i * 4 + 1] = radiusOffset;

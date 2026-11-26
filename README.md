@@ -9,9 +9,17 @@ A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustra
   - Optional toggleable **Monolith Hatch** cross-hatching ink mode
   - Spectral barrel chromatic aberration, HSV saturation boost, and subtle paper grain
 - **Solar System Elements:**
-  - Displaced glowing **Sun** with warm Fresnel rim, pulsing radial corona halo, and rising coral-pink GPU ember particles
-  - **5 Stylized Planets** including a hero Terra world (procedural continents, animated ripple ocean, drifting toon clouds, and rotating 4-point geometric lensflare), a Giant with an animated sketchy orbital ribbon, and a Ringed outer planet
-  - **~255 Instanced Faceted Asteroids** tumbling continuously along a tilted orbital belt
+  - Displaced glowing **Sun** with warm Fresnel rim, pulsing radial corona halo, and rising ember particles
+  - **All 8 Real Planets (+ Earth's Moon)** scaled proportionally in size and authentic colors:
+    - **Mercury:** Cratered slate-grey inner rocky world
+    - **Venus:** Golden-cream sulfuric clouds with V-chevron super-rotation bands and retrograde spin
+    - **Earth & Moon:** Cobalt ocean with shore ripples, green/ochre continents, polar ice caps, drifting clouds, geometric lensflare, and orbiting cratered Moon
+    - **Mars:** Rusty iron-oxide plains, basalt regions, craters, and white polar ice caps
+    - **Jupiter:** Oblate spheroid with turbulent horizontal belts/zones and the Great Red Spot vortex
+    - **Saturn:** Oblate butterscotch-gold giant with multi-zone rings (C ring, B ring, Cassini Division, A ring, Encke gap)
+    - **Uranus:** Cyan-aquamarine ice giant tilted 97.8° on its side with a faint vertical ring
+    - **Neptune:** Deep cobalt-azure ice giant with methane cirrus streaks and dark storm
+  - **~285 Main Belt Asteroids** (between Mars and Jupiter) tumbling continuously in 3 faceted rock variants
   - **Silver-slate atmospheric sky dome**, **3,200 twinkling ink-blue stars**, and a looping **cel comet**
 
 ## Local Development (`127.0.0.1`)

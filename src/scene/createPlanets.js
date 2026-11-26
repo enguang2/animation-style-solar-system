@@ -3,17 +3,22 @@ import {
   createEarthCloudsMaterial,
   createEarthLandMaterial,
   createEarthOceanMaterial,
+  createIceGiantMaterial,
+  createJupiterMaterial,
+  createMarsMaterial,
   createOrbitRibbonMaterial,
-  createPlanetaryRingMaterial,
-  createPlanetMaterial,
+  createRockyCraterMaterial,
+  createSaturnMaterial,
+  createSaturnRingMaterial,
+  createThinRingMaterial,
+  createVenusMaterial,
 } from '../shaders/celMaterials.js';
 
 /**
- * Creates a crisp geometric 4-point star + halo lensflare sprite (inspired by PC in SceneSolar)
- * placed near the sunlit edge of the hero Terra planet.
+ * Geometric 4-point lensflare sprite anchored to Earth's sunlit rim.
  */
 function createGeometricLensflare(depthTexture) {
-  const geo = new THREE.PlaneGeometry(1.15, 1.15);
+  const geo = new THREE.PlaneGeometry(0.95, 0.95);
   const mat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     transparent: true,
@@ -22,8 +27,8 @@ function createGeometricLensflare(depthTexture) {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color('#fff4d8') },
-      uTint: { value: new THREE.Color('#ffb286') },
+      uColor: { value: new THREE.Color('#fff5dc') },
+      uTint: { value: new THREE.Color('#ffb86c') },
       tDepth: { value: depthTexture },
       uResolution: { value: new THREE.Vector2(1, 1) },
     },
@@ -53,9 +58,8 @@ function createGeometricLensflare(depthTexture) {
         vec2 screenUV = gl_FragCoord.xy / uResolution;
         float sceneDepth = texture(tDepth, screenUV).x;
         float fragDepth = vClipZ * 0.5 + 0.5;
-        if (fragDepth > sceneDepth + 0.002) discard;
+        if (fragDepth > sceneDepth + 0.0005) discard;
 
-        // Stepped 24fps retro rotation like GSAP steps(24) in PC
         float steppedT = floor(uTime * 18.0) / 18.0;
         float ang = steppedT * 0.55;
         float ca = cos(ang);
@@ -63,36 +67,30 @@ function createGeometricLensflare(depthTexture) {
 
         vec2 p = vUv * 2.0 - 1.0;
         p = mat2(ca, -sa, sa, ca) * p;
+        p /= 0.85 + 0.2 * sin(steppedT * 3.14159);
 
-        float pulse = 0.85 + 0.22 * sin(steppedT * 3.14159);
-        p /= pulse;
-
-        // Crisp 4-point star + soft core
         float d = length(p);
         float spikeX = exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 3.2);
         float spikeY = exp(-abs(p.x) * 18.0) * exp(-abs(p.y) * 3.2);
         float core = exp(-d * 5.2);
-        float ring = smoothstep(0.06, 0.0, abs(d - 0.38)) * 0.35;
 
-        float intensity = clamp(core + spikeX + spikeY + ring, 0.0, 1.0);
+        float intensity = clamp(core + spikeX + spikeY, 0.0, 1.0);
         if (intensity < 0.02) discard;
 
         vec3 col = mix(uTint, uColor, core);
-        fragColor = vec4(col * intensity, intensity * 0.9);
+        fragColor = vec4(col * intensity, intensity * 0.85);
       }
     `,
   });
 
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'TerraLensflare';
-  return { mesh, mat };
+  return { mesh: new THREE.Mesh(geo, mat), mat };
 }
 
 /**
- * Subtle dashed architectural orbit line in G-buffer space.
+ * Architectural orbital ellipse/circle guide line.
  */
-function createOrbitLine(radius, outlineColor = '#486c81') {
-  const segments = 160;
+function createOrbitLine(radius, color = '#6c778c', outlineColor = '#486c81') {
+  const segments = 192;
   const pts = [];
   for (let i = 0; i <= segments; i++) {
     const a = (i / segments) * Math.PI * 2;
@@ -102,7 +100,7 @@ function createOrbitLine(radius, outlineColor = '#486c81') {
   const mat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     uniforms: {
-      uColor: { value: new THREE.Color('#6f7b91') },
+      uColor: { value: new THREE.Color(color) },
       uOutlineColor: { value: new THREE.Color(outlineColor) },
     },
     vertexShader: /* glsl */ `
@@ -128,8 +126,9 @@ function createOrbitLine(radius, outlineColor = '#486c81') {
 }
 
 /**
- * Creates the 5 stylized Moebius-inspired planets, hero Terra's ocean/land/clouds/lensflare,
- * animated sketchy orbital ribbons, and planetary rings.
+ * Builds the 8 real solar system planets (Mercury through Neptune + Earth's Moon)
+ * with realistic relative sizes, oblateness, axial tilts, colors, and surface features,
+ * rendered through the stylized cel/ink G-buffer pipeline.
  */
 export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
   const root = new THREE.Group();
@@ -140,7 +139,6 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
   const updaters = [];
   const focusTargets = {};
 
-  // Helper to mount a planet on an inclined orbiting pivot
   function createPlanetOrbit({
     key,
     distance,
@@ -148,57 +146,64 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
     orbitSpeed,
     spinSpeed,
     initialAngle,
-    tilt = [0, 0, 0],
+    orbitTilt = [0, 0, 0],
+    axialTiltDeg = 0,
     ribbon = null,
     material,
   }) {
-    const tiltGroup = new THREE.Group();
-    tiltGroup.rotation.set(tilt[0], tilt[1], tilt[2]);
-    root.add(tiltGroup);
+    const orbitPlane = new THREE.Group();
+    orbitPlane.rotation.set(orbitTilt[0], orbitTilt[1], orbitTilt[2]);
+    root.add(orbitPlane);
 
     const pivot = new THREE.Group();
     pivot.rotation.y = initialAngle;
-    tiltGroup.add(pivot);
+    orbitPlane.add(pivot);
 
     const bodyAnchor = new THREE.Group();
     bodyAnchor.position.set(distance, 0, 0);
     pivot.add(bodyAnchor);
 
+    const axialGroup = new THREE.Group();
+    axialGroup.rotation.z = THREE.MathUtils.degToRad(axialTiltDeg);
+    bodyAnchor.add(axialGroup);
+
     const spinGroup = new THREE.Group();
-    spinGroup.scale.setScalar(scale);
-    bodyAnchor.add(spinGroup);
+    if (Array.isArray(scale)) {
+      spinGroup.scale.set(scale[0], scale[1], scale[2]);
+    } else {
+      spinGroup.scale.setScalar(scale);
+    }
+    axialGroup.add(spinGroup);
 
     if (material) {
-      const mesh = new THREE.Mesh(sphereGeo, material);
-      spinGroup.add(mesh);
+      spinGroup.add(new THREE.Mesh(sphereGeo, material));
     }
 
-    // Subtle orbit guide arc
-    tiltGroup.add(createOrbitLine(distance));
+    orbitPlane.add(createOrbitLine(distance));
 
-    // Optional animated sketchy orbital ribbon (pM / J_e)
     let ribbonMat = null;
     if (ribbon) {
       const ribbonGeo = new THREE.CylinderGeometry(
         distance,
         distance,
-        ribbon.height ?? 0.32,
-        192,
+        ribbon.height ?? 0.22,
+        220,
         1,
         true,
         THREE.MathUtils.degToRad(14),
         Math.PI * 2 - THREE.MathUtils.degToRad(28)
       );
       ribbonMat = createOrbitRibbonMaterial({
-        width: ribbon.width ?? 0.2,
+        width: ribbon.width ?? 0.16,
         offset: ribbon.offset ?? 0,
       });
       const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
       ribbonMesh.rotation.y = initialAngle + Math.PI * 0.4;
-      tiltGroup.add(ribbonMesh);
+      orbitPlane.add(ribbonMesh);
     }
 
-    focusTargets[key] = { anchor: bodyAnchor, radius: scale };
+    const maxRadius = Array.isArray(scale) ? Math.max(...scale) : scale;
+    focusTargets[key] = { anchor: bodyAnchor, radius: maxRadius };
 
     updaters.push((elapsed, delta) => {
       pivot.rotation.y += orbitSpeed * delta;
@@ -207,152 +212,202 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
       if (ribbonMat) ribbonMat.uniforms.uTime.value = elapsed;
     });
 
-    return { tiltGroup, pivot, bodyAnchor, spinGroup };
+    return { orbitPlane, pivot, bodyAnchor, axialGroup, spinGroup };
   }
 
-  // 1. Planet 1 — Dusty Rose / Coral Inner World
+  // 1. Mercury — Smallest, heavily cratered slate-grey rocky world (7° orbital inclination)
   createPlanetOrbit({
-    key: 'rose',
-    distance: 2.9,
-    scale: 0.28,
-    orbitSpeed: 0.28,
-    spinSpeed: 0.45,
-    initialAngle: 0.65,
-    tilt: [0.04, 0, -0.05],
-    material: createPlanetMaterial({
-      colorA: '#b5567b',
-      colorB: '#e396ad',
-      colorC: '#f7d4c6',
-      outlineColor: '#af6282',
-      fresnelColor: '#ffd4c2',
-      bandFrequency: 5.5,
-      swirlAmount: 1.9,
-      steps: 4.0,
-      seed: 1.2,
+    key: 'mercury',
+    distance: 2.75,
+    scale: 0.16,
+    orbitSpeed: 0.46,
+    spinSpeed: 0.12,
+    initialAngle: 3.7,
+    orbitTilt: [0.06, 0, -0.08],
+    axialTiltDeg: 0.03,
+    material: createRockyCraterMaterial({
+      colorBase: '#9c958d',
+      colorShadow: '#6b655e',
+      colorRim: '#c4bdb3',
+      outlineColor: '#48433d',
+      craterScale: 4.5,
+      seed: 1.4,
     }),
   });
 
-  // 2. Planet 2 — Cerulean Cyan World
+  // 2. Venus — Thick golden-cream sulfuric clouds with retrograde spin
   createPlanetOrbit({
-    key: 'cyan',
-    distance: 4.3,
-    scale: 0.24,
-    orbitSpeed: 0.19,
-    spinSpeed: 0.38,
-    initialAngle: 2.85,
-    tilt: [-0.06, 0, 0.08],
-    material: createPlanetMaterial({
-      colorA: '#1d6c8c',
-      colorB: '#48b2cc',
-      colorC: '#cbeff5',
-      outlineColor: '#2a8eb1',
-      fresnelColor: '#b5f3ff',
-      bandFrequency: 4.0,
-      swirlAmount: 2.3,
-      steps: 4.0,
-      seed: 4.7,
-    }),
+    key: 'venus',
+    distance: 3.6,
+    scale: 0.27,
+    orbitSpeed: 0.31,
+    spinSpeed: -0.08,
+    initialAngle: 2.65,
+    orbitTilt: [-0.04, 0, 0.05],
+    axialTiltDeg: 177.4,
+    material: createVenusMaterial(),
   });
 
-  // 3. Planet 3 — Hero Terra (Ocean + Continents + Clouds + Animated Lensflare)
-  const terra = createPlanetOrbit({
+  // 3. Earth + Moon — Cobalt ocean, green/ochre continents, polar caps, clouds, orbiting Moon
+  const earth = createPlanetOrbit({
     key: 'earth',
-    distance: 6.2,
-    scale: 0.64,
-    orbitSpeed: 0.12,
-    spinSpeed: 0.18,
-    initialAngle: -0.62,
-    tilt: [0.05, 0, -0.08],
+    distance: 4.65,
+    scale: 0.29,
+    orbitSpeed: 0.22,
+    spinSpeed: 0.35,
+    initialAngle: -0.68,
+    orbitTilt: [0.0, 0, 0.0],
+    axialTiltDeg: 23.4,
     material: null,
   });
 
   const oceanMat = createEarthOceanMaterial();
   const landMat = createEarthLandMaterial();
   const cloudsMat = createEarthCloudsMaterial();
-
-  const oceanMesh = new THREE.Mesh(sphereGeo, oceanMat);
-  const landMesh = new THREE.Mesh(sphereGeo, landMat);
   const cloudsMesh = new THREE.Mesh(sphereGeo, cloudsMat);
-  cloudsMesh.scale.setScalar(1.065);
-  cloudsMesh.rotation.set(-0.35, 0.4, -0.45);
-  terra.spinGroup.add(oceanMesh, landMesh, cloudsMesh);
+  cloudsMesh.scale.setScalar(1.06);
+  earth.spinGroup.add(
+    new THREE.Mesh(sphereGeo, oceanMat),
+    new THREE.Mesh(sphereGeo, landMat),
+    cloudsMesh
+  );
+
+  // Earth's Moon
+  const moonPivot = new THREE.Group();
+  moonPivot.rotation.z = THREE.MathUtils.degToRad(5.1);
+  earth.bodyAnchor.add(moonPivot);
+  const moonMesh = new THREE.Mesh(
+    sphereGeo,
+    createRockyCraterMaterial({
+      colorBase: '#b8b6b2',
+      colorShadow: '#7f7d7a',
+      colorRim: '#dedcd7',
+      outlineColor: '#4f4e4c',
+      craterScale: 3.6,
+      seed: 8.2,
+    })
+  );
+  moonMesh.scale.setScalar(0.08);
+  moonMesh.position.set(0.56, 0, 0);
+  moonPivot.add(moonMesh);
 
   const flare = createGeometricLensflare(depthTexture);
   overlayScene.add(flare.mesh);
-  const terraWorldPos = new THREE.Vector3();
+  const earthWorldPos = new THREE.Vector3();
   const toSunDir = new THREE.Vector3();
 
   updaters.push((elapsed, delta, camera, resolution) => {
     oceanMat.uniforms.uTime.value = elapsed;
     cloudsMat.uniforms.uTime.value = elapsed;
-    cloudsMesh.rotation.y += delta * 0.09;
+    cloudsMesh.rotation.y += delta * 0.14;
+    moonPivot.rotation.y += delta * 1.1;
 
-    // Position the geometric lensflare near Terra's sun-facing rim
-    terra.bodyAnchor.getWorldPosition(terraWorldPos);
-    toSunDir.copy(terraWorldPos).negate().normalize();
+    earth.bodyAnchor.getWorldPosition(earthWorldPos);
+    toSunDir.copy(earthWorldPos).negate().normalize();
     flare.mesh.position
-      .copy(terraWorldPos)
-      .addScaledVector(toSunDir, 0.55)
-      .add(new THREE.Vector3(0, 0.36, 0.28));
+      .copy(earthWorldPos)
+      .addScaledVector(toSunDir, 0.34)
+      .add(new THREE.Vector3(0, 0.2, 0.16));
     flare.mesh.quaternion.copy(camera.quaternion);
     flare.mat.uniforms.uTime.value = elapsed;
     flare.mat.uniforms.uResolution.value.copy(resolution);
   });
 
-  // 4. Planet 4 — Periwinkle-Indigo Giant with Sketchy Orbital Ribbon
+  // 4. Mars — Rusty iron-oxide surface, dark basalt plains, white polar ice caps
   createPlanetOrbit({
-    key: 'giant',
-    distance: 8.7,
-    scale: 0.78,
-    orbitSpeed: 0.075,
-    spinSpeed: 0.24,
-    initialAngle: 2.15,
-    tilt: [-0.07, 0, 0.11],
-    ribbon: { height: 0.24, width: 0.16, offset: 1.5 },
-    material: createPlanetMaterial({
-      colorA: '#3f4785',
-      colorB: '#7a88d4',
-      colorC: '#e3dcf7',
-      outlineColor: '#515b9b',
-      fresnelColor: '#d7dcff',
-      bandFrequency: 8.5,
-      swirlAmount: 1.4,
-      steps: 5.0,
-      seed: 9.1,
-    }),
+    key: 'mars',
+    distance: 5.75,
+    scale: 0.20,
+    orbitSpeed: 0.16,
+    spinSpeed: 0.34,
+    initialAngle: -0.18,
+    orbitTilt: [0.03, 0, -0.04],
+    axialTiltDeg: 25.2,
+    material: createMarsMaterial(),
   });
 
-  // 5. Planet 5 — Slate-Violet Ringed World + Tilted Ring + Outer Sketchy Ribbon
-  const ringed = createPlanetOrbit({
-    key: 'ringed',
-    distance: 11.4,
-    scale: 0.54,
-    orbitSpeed: 0.048,
-    spinSpeed: 0.22,
+  // (Main Asteroid Belt occupies r = 6.6 .. 8.3 between Mars and Jupiter)
+
+  // 5. Jupiter — Largest planet, oblate spheroid, turbulent bands + Great Red Spot
+  createPlanetOrbit({
+    key: 'jupiter',
+    distance: 9.5,
+    scale: [0.88, 0.82, 0.88], // ~6.5% polar flattening
+    orbitSpeed: 0.085,
+    spinSpeed: 0.65,
+    initialAngle: 2.38,
+    orbitTilt: [-0.02, 0, 0.03],
+    axialTiltDeg: 3.1,
+    ribbon: { height: 0.22, width: 0.15, offset: 1.5 },
+    material: createJupiterMaterial(),
+  });
+
+  // 6. Saturn — Second largest, strongest oblateness (~9.8%), Cassini-divided multi-ring system
+  const saturn = createPlanetOrbit({
+    key: 'saturn',
+    distance: 12.8,
+    scale: [0.74, 0.67, 0.74],
+    orbitSpeed: 0.055,
+    spinSpeed: 0.58,
     initialAngle: -2.25,
-    tilt: [0.09, 0, -0.12],
+    orbitTilt: [0.04, 0, -0.04],
+    axialTiltDeg: 26.7,
     ribbon: { height: 0.22, width: 0.14, offset: 8.2 },
-    material: createPlanetMaterial({
-      colorA: '#333048',
-      colorB: '#6b648f',
-      colorC: '#eac2a5',
-      outlineColor: '#333048',
-      fresnelColor: '#f3d2bc',
-      bandFrequency: 6.2,
-      swirlAmount: 1.8,
-      steps: 4.0,
-      seed: 14.4,
+    material: createSaturnMaterial(),
+  });
+
+  const saturnRingGeo = new THREE.RingGeometry(1.32, 2.38, 96, 2);
+  const saturnRingMesh = new THREE.Mesh(
+    saturnRingGeo,
+    createSaturnRingMaterial({ innerRadius: 1.32, outerRadius: 2.38 })
+  );
+  saturnRingMesh.rotation.x = Math.PI * 0.5;
+  saturn.axialGroup.add(saturnRingMesh);
+
+  // 7. Uranus — Pale cyan-aqua ice giant rolled sideways at 97.8° axial tilt + thin ring
+  const uranus = createPlanetOrbit({
+    key: 'uranus',
+    distance: 15.6,
+    scale: 0.44,
+    orbitSpeed: 0.036,
+    spinSpeed: -0.4,
+    initialAngle: 0.42,
+    orbitTilt: [-0.02, 0, 0.03],
+    axialTiltDeg: 97.8,
+    material: createIceGiantMaterial({
+      colorDeep: '#5fb4c4',
+      colorMid: '#8ad9e3',
+      colorStreak: '#cef5fa',
+      outlineColor: '#377380',
+      isNeptune: false,
     }),
   });
 
-  const ringGeo = new THREE.RingGeometry(1.38, 1.98, 72, 2);
-  const ringMat = createPlanetaryRingMaterial({
-    color: '#eac2a5',
-    outlineColor: '#5d4347',
+  const uranusRingMesh = new THREE.Mesh(
+    new THREE.RingGeometry(1.38, 1.50, 72, 1),
+    createThinRingMaterial({ color: '#a8e3ec', outlineColor: '#3d7987' })
+  );
+  uranusRingMesh.rotation.x = Math.PI * 0.5;
+  uranus.axialGroup.add(uranusRingMesh);
+
+  // 8. Neptune — Deep cobalt-azure ice giant with methane cirrus streaks
+  createPlanetOrbit({
+    key: 'neptune',
+    distance: 18.2,
+    scale: 0.42,
+    orbitSpeed: 0.024,
+    spinSpeed: 0.42,
+    initialAngle: -1.18,
+    orbitTilt: [0.03, 0, -0.03],
+    axialTiltDeg: 28.3,
+    material: createIceGiantMaterial({
+      colorDeep: '#2852c4',
+      colorMid: '#4c7ef2',
+      colorStreak: '#cde2ff',
+      outlineColor: '#172b7a',
+      isNeptune: true,
+    }),
   });
-  const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-  ringMesh.rotation.set(THREE.MathUtils.degToRad(74), THREE.MathUtils.degToRad(14), 0);
-  ringed.bodyAnchor.add(ringMesh);
 
   return {
     root,
