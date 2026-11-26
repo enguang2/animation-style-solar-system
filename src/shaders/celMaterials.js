@@ -760,6 +760,83 @@ export function createIceGiantMaterial({
 }
 
 /**
+ * Pluto shader: icy nitrogen-tan plains, dark red-brown Cthulhu Macula tholin band,
+ * craters, and the iconic pale heart-shaped Tombaugh Regio basin.
+ */
+export function createPlutoMaterial() {
+  return new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms: {
+      uTime: { value: 0 },
+      uDistortAmount: { value: 0.0 },
+      uDistortSpeed: { value: 0.0 },
+      uOutlineColor: { value: new THREE.Color('#4d322c') },
+    },
+    vertexShader: GBUFFER_VERT,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+
+      in vec2 vUv;
+      in vec3 vLocalPos;
+      in vec3 vWorldPos;
+      in vec3 vWorldNormal;
+      in vec3 vEye;
+
+      layout(location = 0) out vec4 gColor;
+      layout(location = 1) out vec4 gNormal;
+      layout(location = 2) out vec4 gOutline;
+
+      uniform vec3 uOutlineColor;
+
+      ${GLSL_NOISE}
+
+      float sdHeart(vec2 p) {
+        p.x = abs(p.x);
+        if (p.y + p.x > 1.0) {
+          vec2 d = p - vec2(0.25, 0.75);
+          return sqrt(dot(d, d)) - 0.35355339;
+        }
+        vec2 d1 = p - vec2(0.0, 1.0);
+        vec2 d2 = p - 0.5 * max(p.x + p.y, 0.0);
+        return sqrt(min(dot(d1, d1), dot(d2, d2))) * sign(p.x - p.y);
+      }
+
+      void main() {
+        vec3 p = normalize(vLocalPos);
+        float terrain = fbm3(p * 3.0 + vec3(4.2, -1.5, 2.1));
+        vec2 craters = craterField(p, 4.8);
+
+        vec3 iceCream = vec3(0.90, 0.85, 0.77);
+        vec3 dustyTan = vec3(0.73, 0.61, 0.52);
+        vec3 tholinRed = vec3(0.44, 0.25, 0.21);
+
+        float t = clamp(terrain * 0.6 + 0.5, 0.0, 1.0);
+        float cel = mix(t, quantize(t, 4.0), 0.55);
+        vec3 col = mix(dustyTan, iceCream, smoothstep(0.25, 0.85, cel));
+
+        // Dark Cthulhu Macula equatorial tholin region
+        float lon = atan(p.z, p.x);
+        float cthulhu = smoothstep(0.32, -0.05, abs(p.y + 0.12)) *
+          smoothstep(0.05, 0.55, snoise(vec3(lon * 1.1, p.y * 2.5, 3.0)));
+        col = mix(col, tholinRed, cthulhu * 0.85);
+        col = mix(col, tholinRed * 0.8, craters.x * 0.32);
+
+        // Famous heart-shaped Tombaugh Regio nitrogen ice plain
+        float dLon = atan(sin(lon - 1.95), cos(lon - 1.95));
+        vec2 heartUV = vec2(dLon * 2.1, p.y * 2.1 + 0.45);
+        float edgeNoise = snoise(p * 7.5) * 0.045;
+        float heartMask = 1.0 - smoothstep(-0.06, 0.03, sdHeart(heartUV) + edgeNoise);
+        col = mix(col, vec3(0.98, 0.96, 0.92), heartMask);
+
+        gColor = vec4(col, 1.0);
+        gNormal = vec4(normalEncode(vWorldNormal), 1.0);
+        gOutline = vec4(uOutlineColor, 1.0);
+      }
+    `,
+  });
+}
+
+/**
  * Simple thin tilted ring for Uranus.
  */
 export function createThinRingMaterial({ color = '#9edce6', outlineColor = '#417682' } = {}) {

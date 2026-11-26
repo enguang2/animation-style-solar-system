@@ -249,7 +249,7 @@ export function createUfo({ opaqueScene, focusTargets }) {
   bubbleMesh.visible = false;
   root.add(bubbleMesh);
 
-  const inspectKeys = ['earth', 'jupiter', 'saturn', 'mars'];
+  const inspectKeys = ['earth', 'jupiter', 'saturn', 'mars', 'pluto'];
   const targetPos = new THREE.Vector3();
   const hoverPos = new THREE.Vector3();
   const entryPos = new THREE.Vector3();

@@ -7,6 +7,7 @@ import {
   createJupiterMaterial,
   createMarsMaterial,
   createOrbitRibbonMaterial,
+  createPlutoMaterial,
   createRockyCraterMaterial,
   createSaturnMaterial,
   createSaturnRingMaterial,
@@ -89,12 +90,14 @@ function createGeometricLensflare(depthTexture) {
 /**
  * Architectural orbital ellipse/circle guide line.
  */
-function createOrbitLine(radius, color = '#6c778c', outlineColor = '#486c81') {
-  const segments = 192;
+function createOrbitLine(semiMajor, eccentricity = 0, color = '#6c778c', outlineColor = '#486c81') {
+  const segments = 224;
   const pts = [];
+  const p = semiMajor * (1 - eccentricity * eccentricity);
   for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    const theta = (i / segments) * Math.PI * 2;
+    const r = eccentricity > 0 ? p / (1 + eccentricity * Math.cos(theta)) : semiMajor;
+    pts.push(new THREE.Vector3(Math.cos(theta) * r, 0, -Math.sin(theta) * r));
   }
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
   const mat = new THREE.ShaderMaterial({
@@ -142,12 +145,14 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
   function createPlanetOrbit({
     key,
     distance,
+    eccentricity = 0,
     scale,
     orbitSpeed,
     spinSpeed,
     initialAngle,
     orbitTilt = [0, 0, 0],
     axialTiltDeg = 0,
+    orbitColor = '#6c778c',
     ribbon = null,
     material,
   }) {
@@ -155,13 +160,16 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
     orbitPlane.rotation.set(orbitTilt[0], orbitTilt[1], orbitTilt[2]);
     root.add(orbitPlane);
 
-    const pivot = new THREE.Group();
-    pivot.rotation.y = initialAngle;
-    orbitPlane.add(pivot);
-
     const bodyAnchor = new THREE.Group();
-    bodyAnchor.position.set(distance, 0, 0);
-    pivot.add(bodyAnchor);
+    orbitPlane.add(bodyAnchor);
+
+    let orbitAngle = initialAngle;
+    const semiLatus = distance * (1 - eccentricity * eccentricity);
+    function positionOnOrbit(theta) {
+      const r = eccentricity > 0 ? semiLatus / (1 + eccentricity * Math.cos(theta)) : distance;
+      bodyAnchor.position.set(Math.cos(theta) * r, 0, -Math.sin(theta) * r);
+    }
+    positionOnOrbit(orbitAngle);
 
     const axialGroup = new THREE.Group();
     axialGroup.rotation.z = THREE.MathUtils.degToRad(axialTiltDeg);
@@ -179,7 +187,7 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
       spinGroup.add(new THREE.Mesh(sphereGeo, material));
     }
 
-    orbitPlane.add(createOrbitLine(distance));
+    orbitPlane.add(createOrbitLine(distance, eccentricity, orbitColor));
 
     let ribbonMat = null;
     if (ribbon) {
@@ -206,13 +214,14 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
     focusTargets[key] = { anchor: bodyAnchor, radius: maxRadius };
 
     updaters.push((elapsed, delta) => {
-      pivot.rotation.y += orbitSpeed * delta;
+      orbitAngle += orbitSpeed * delta;
+      positionOnOrbit(orbitAngle);
       spinGroup.rotation.y += spinSpeed * delta;
       if (material?.uniforms?.uTime) material.uniforms.uTime.value = elapsed;
       if (ribbonMat) ribbonMat.uniforms.uTime.value = elapsed;
     });
 
-    return { orbitPlane, pivot, bodyAnchor, axialGroup, spinGroup };
+    return { orbitPlane, bodyAnchor, axialGroup, spinGroup };
   }
 
   // 1. Mercury — Smallest, heavily cratered slate-grey rocky world (7° orbital inclination)
@@ -407,6 +416,21 @@ export function createPlanets({ opaqueScene, overlayScene, depthTexture }) {
       outlineColor: '#172b7a',
       isNeptune: true,
     }),
+  });
+
+  // 9. Pluto — Eccentric 17.1°-inclined dwarf planet with Tombaugh Regio heart
+  createPlanetOrbit({
+    key: 'pluto',
+    distance: 21.4,
+    eccentricity: 0.22,
+    scale: 0.125,
+    orbitSpeed: 0.017,
+    spinSpeed: -0.14,
+    initialAngle: 0.75,
+    orbitTilt: [THREE.MathUtils.degToRad(8.5), 0, THREE.MathUtils.degToRad(17.1)],
+    axialTiltDeg: 22.0,
+    orbitColor: '#7c738f',
+    material: createPlutoMaterial(),
   });
 
   return {

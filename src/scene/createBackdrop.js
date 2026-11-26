@@ -7,7 +7,7 @@ import { GLSL_NOISE } from '../shaders/noise.js';
  */
 export function createBackdrop({ opaqueScene, overlayScene, depthTexture }) {
   // 1. Silver-slate organic atmospheric sky dome (opaque G-buffer, depthWrite false)
-  const skyGeo = new THREE.SphereGeometry(120, 40, 32);
+  const skyGeo = new THREE.SphereGeometry(135, 40, 32);
   const skyMat = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     side: THREE.BackSide,
@@ -71,7 +71,7 @@ export function createBackdrop({ opaqueScene, overlayScene, depthTexture }) {
     const v = Math.random();
     const theta = u * 2.0 * Math.PI;
     const phi = Math.acos(2.0 * v - 1.0);
-    const r = 82 + Math.random() * 28;
+    const r = 90 + Math.random() * 30;
 
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);

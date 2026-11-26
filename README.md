@@ -19,6 +19,7 @@ A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustra
     - **Saturn:** Oblate butterscotch-gold giant with multi-zone rings (C ring, B ring, Cassini Division, A ring, Encke gap)
     - **Uranus:** Cyan-aquamarine ice giant tilted 97.8° on its side with a faint vertical ring
     - **Neptune:** Deep cobalt-azure ice giant with methane cirrus streaks and dark storm
+    - **Pluto:** Eccentric 17.1°-inclined dwarf planet with icy nitrogen-tan plains, Cthulhu Macula tholin band, and heart-shaped Tombaugh Regio
   - **~285 Main Belt Asteroids** (between Mars and Jupiter) tumbling continuously in 3 faceted rock variants
   - **Easter Egg:** A retro disk UFO that occasionally drops in to inspect a planet and pops a `?` bubble before zipping off
   - **Silver-slate atmospheric sky dome**, **3,200 twinkling ink-blue stars**, and a looping **cel comet**
