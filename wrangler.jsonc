@@ -1,6 +1,5 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "solar-monolith-threejs",
+  "name": "animation-style-solar-system",
   "compatibility_date": "2026-11-26",
   "assets": {
     "directory": "./",

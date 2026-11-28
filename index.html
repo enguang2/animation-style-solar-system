@@ -3,7 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cosmic Origins — Stylized Solar System</title>
+    <title>Animation Style Solar System</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121524'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fff6df'/%3E%3Cellipse cx='32' cy='32' rx='24' ry='8' transform='rotate(-22 32 32)' fill='none' stroke='%23ff002f' stroke-width='3.5'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="./src/style.css" />
     <script type="importmap">
       {
@@ -29,8 +34,8 @@
 
         <div class="hud-actions pointer-events-auto">
           <button id="btn-play" class="hud-btn active" type="button">Pause</button>
-          <button id="btn-outlines" class="hud-btn active" type="button">Ink Outlines</button>
-          <button id="btn-hatch" class="hud-btn" type="button">Monolith Hatch</button>
+          <button id="btn-outlines" class="hud-btn active" type="button" aria-pressed="true">Ink Outlines</button>
+          <button id="btn-hatch" class="hud-btn" type="button" aria-pressed="false">Monolith Hatch</button>
         </div>
       </header>
 
@@ -42,17 +47,17 @@
 
         <div class="focus-bar pointer-events-auto">
           <div class="focus-group" role="group" aria-label="Camera presets">
-            <button class="focus-btn active" data-target="overview" type="button">Overview</button>
-            <button class="focus-btn" data-target="sun" type="button">Sun</button>
-            <button class="focus-btn" data-target="mercury" type="button">Mercury</button>
-            <button class="focus-btn" data-target="venus" type="button">Venus</button>
-            <button class="focus-btn" data-target="earth" type="button">Earth</button>
-            <button class="focus-btn" data-target="mars" type="button">Mars</button>
-            <button class="focus-btn" data-target="jupiter" type="button">Jupiter</button>
-            <button class="focus-btn" data-target="saturn" type="button">Saturn</button>
-            <button class="focus-btn" data-target="uranus" type="button">Uranus</button>
-            <button class="focus-btn" data-target="neptune" type="button">Neptune</button>
-            <button class="focus-btn" data-target="pluto" type="button">Pluto</button>
+            <button class="focus-btn active" data-target="overview" type="button" aria-pressed="true">Overview</button>
+            <button class="focus-btn" data-target="sun" type="button" aria-pressed="false">Sun</button>
+            <button class="focus-btn" data-target="mercury" type="button" aria-pressed="false">Mercury</button>
+            <button class="focus-btn" data-target="venus" type="button" aria-pressed="false">Venus</button>
+            <button class="focus-btn" data-target="earth" type="button" aria-pressed="false">Earth</button>
+            <button class="focus-btn" data-target="mars" type="button" aria-pressed="false">Mars</button>
+            <button class="focus-btn" data-target="jupiter" type="button" aria-pressed="false">Jupiter</button>
+            <button class="focus-btn" data-target="saturn" type="button" aria-pressed="false">Saturn</button>
+            <button class="focus-btn" data-target="uranus" type="button" aria-pressed="false">Uranus</button>
+            <button class="focus-btn" data-target="neptune" type="button" aria-pressed="false">Neptune</button>
+            <button class="focus-btn" data-target="pluto" type="button" aria-pressed="false">Pluto</button>
           </div>
 
           <label class="speed-control">
@@ -62,6 +67,21 @@
           </label>
         </div>
       </footer>
+    </div>
+
+    <div id="webgl2-error" class="error-banner" role="alert" hidden>
+      <div class="error-card">
+        <div class="error-card-header">
+          <span class="badge-dot"></span>
+          <p class="eyebrow">WEBGL2 REQUIRED</p>
+        </div>
+        <h2 class="error-title">Unable to initialize 3D renderer</h2>
+        <p class="error-message">
+          This scene uses WebGL2 multiple render targets and GLSL 3.00 shaders, which could not be
+          started in your browser. Try enabling hardware acceleration or opening this page in a
+          modern WebGL2-capable browser.
+        </p>
+      </div>
     </div>
 
     <script type="module" src="./src/main.js"></script>
