@@ -2,6 +2,10 @@
 
 A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustration aesthetic of [The Monolith Project](https://themonolithproject.net/).
 
+> **Play Online — Live Demo:** **[https://solar.lociom.com/](https://solar.lociom.com/)**
+>
+> Visit **[https://solar.lociom.com/](https://solar.lociom.com/)** directly in any WebGL2-capable browser to explore the interactive 3D solar system.
+
 ![Animation Style Solar System Demo](docs/media/solar-system-demo.gif)
 
 ## Screenshots
@@ -93,3 +97,7 @@ A `wrangler.jsonc` config is already included:
 ## License
 - Project source code is licensed under the [MIT License](LICENSE).
 - Vendored Three.js r181 files under `vendor/three/` are licensed under the [Three.js MIT License](vendor/three/LICENSE).
+
+## Acknowledgments
+- Built with **Gemini 4 Hydrogen (Extra High)** using **Antigravity CLI**.
+- Visual aesthetic inspired by [The Monolith Project](https://themonolithproject.net/).
