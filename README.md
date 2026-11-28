@@ -1,10 +1,8 @@
 # Animation Style Solar System
 
-A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustration aesthetic of [The Monolith Project](https://themonolithproject.net/).
+## Live Demo → [solar.lociom.com](https://solar.lociom.com/)
 
-> **Play Online — Live Demo:** **[https://solar.lociom.com/](https://solar.lociom.com/)**
->
-> Visit **[https://solar.lociom.com/](https://solar.lociom.com/)** directly in any WebGL2-capable browser to explore the interactive 3D solar system.
+A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustration aesthetic of [The Monolith Project](https://themonolithproject.net/).
 
 ![Animation Style Solar System Demo](docs/media/solar-system-demo.gif)
 
