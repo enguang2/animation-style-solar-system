@@ -2,6 +2,18 @@
 
 A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustration aesthetic of [The Monolith Project](https://themonolithproject.net/).
 
+![Animation Style Solar System Demo](docs/media/solar-system-demo.gif)
+
+## Screenshots
+
+| Overview (Ink Outlines) | Monolith Hatch Mode |
+| --- | --- |
+| ![Overview](docs/media/overview.png) | ![Monolith Hatch](docs/media/monolith-hatch.png) |
+
+| Saturn & Rings | Earth, Moon & Lensflare |
+| --- | --- |
+| ![Saturn Close-up](docs/media/saturn-closeup.png) | ![Earth Close-up](docs/media/earth-closeup.png) |
+
 ## Visual Effects Implemented
 - **Deferred 3-Target MRT Pipeline (`WebGLRenderTarget` with `count: 3` + Depth):**
   - Quantized cel/toon lighting radiating from the Sun
@@ -69,6 +81,7 @@ The renderer runs a 4-pass WebGL2 (`THREE.GLSL3`) deferred pipeline orchestrated
 - `src/shaders/` — Procedural GLSL noise utilities (`noise.js`), planet/cel G-buffer shaders (`celMaterials.js`), and deferred composite/post passes (`deferredComposite.js`)
 - `src/scene/` — Modular scene builders (`createSun.js`, `createPlanets.js`, `createAsteroids.js`, `createBackdrop.js`, `createUfo.js`)
 - `vendor/three/` — Vendored **Three.js r181** ES module build (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, and `LICENSE`)
+- `docs/media/` — Demo GIF and screenshots for `README.md`
 - `wrangler.jsonc` — Cloudflare Workers Static Assets configuration
 
 ## Public Deployment (Cloudflare Workers Static Assets)
