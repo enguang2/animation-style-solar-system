@@ -37,6 +37,7 @@ A stylized WebGL2 solar system inspired by the retro-futuristic Moebius illustra
   - **~285 Main Belt Asteroids** (between Mars and Jupiter) tumbling continuously in 3 faceted rock variants
   - **Easter Egg:** A retro disk UFO that occasionally drops in to inspect a planet and pops a `?` bubble before zipping off
   - **Silver-slate atmospheric sky dome**, **3,200 twinkling ink-blue stars**, and a looping **cel comet**
+  - **Procedural Space-Organ BGM (Web Audio API):** Original zero-asset ambient synth (`Am9 → Fmaj7#11 → C/E → G6sus4`) with detuned pipe-organ choir pads, shimmer arpeggio, stereo delay, and synthetic 3.8s reverb (`BGM` toggle in the top HUD; fades in gently on first interaction)
 
 ## Local Development (`127.0.0.1`)
 No build step or Node installation is required. **Three.js r181** (MIT) is vendored locally in `vendor/three/` (`three.module.min.js`, `three.core.min.js`, and `OrbitControls.js`) and resolved directly by the browser via `<script type="importmap">` in `index.html`.
@@ -82,6 +83,7 @@ The renderer runs a 4-pass WebGL2 (`THREE.GLSL3`) deferred pipeline orchestrated
 - `src/style.css` — Retro-futuristic HUD and error-banner styling
 - `src/shaders/` — Procedural GLSL noise utilities (`noise.js`), planet/cel G-buffer shaders (`celMaterials.js`), and deferred composite/post passes (`deferredComposite.js`)
 - `src/scene/` — Modular scene builders (`createSun.js`, `createPlanets.js`, `createAsteroids.js`, `createBackdrop.js`, `createUfo.js`)
+- `src/audio/` — Procedural Web Audio API space-organ synthesizer (`createAmbientBgm.js`)
 - `vendor/three/` — Vendored **Three.js r181** ES module build (`three.module.min.js`, `three.core.min.js`, `OrbitControls.js`, and `LICENSE`)
 - `docs/media/` — Demo GIF and screenshots for `README.md`
 - `wrangler.jsonc` — Cloudflare Workers Static Assets configuration

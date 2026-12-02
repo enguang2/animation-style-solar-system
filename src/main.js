@@ -9,6 +9,7 @@ import { createPlanets } from './scene/createPlanets.js';
 import { createAsteroids } from './scene/createAsteroids.js';
 import { createBackdrop } from './scene/createBackdrop.js';
 import { createUfo } from './scene/createUfo.js';
+import { createAmbientBgm } from './audio/createAmbientBgm.js';
 
 /**
  * Probes WebGL2 support on a detached canvas so #scene-canvas context creation
@@ -181,9 +182,37 @@ function init() {
   const btnPlay = document.getElementById('btn-play');
   const btnOutlines = document.getElementById('btn-outlines');
   const btnHatch = document.getElementById('btn-hatch');
+  const btnBgm = document.getElementById('btn-bgm');
   const speedSlider = document.getElementById('speed-slider');
   const speedValue = document.getElementById('speed-value');
   const focusButtons = Array.from(document.querySelectorAll('.focus-btn'));
+
+  const bgm = createAmbientBgm({ volume: 0.5 });
+
+  function syncBgmButton(playing) {
+    btnBgm.classList.toggle('active', playing);
+    btnBgm.setAttribute('aria-pressed', String(playing));
+  }
+
+  function clearBgmAutoStart() {
+    window.removeEventListener('pointerup', handleFirstInteraction);
+    window.removeEventListener('keydown', handleFirstInteraction);
+  }
+
+  async function handleFirstInteraction(e) {
+    if (e.target instanceof Element && e.target.closest('#btn-bgm')) {
+      return;
+    }
+    clearBgmAutoStart();
+    if (!bgm.isPlaying()) {
+      const started = await bgm.start();
+      syncBgmButton(started);
+    }
+  }
+
+  window.addEventListener('pointerup', handleFirstInteraction);
+  window.addEventListener('keydown', handleFirstInteraction);
+  window.addEventListener('pagehide', () => bgm.stop());
 
   btnPlay.addEventListener('click', () => {
     isPaused = !isPaused;
@@ -203,6 +232,12 @@ function init() {
     compositeMat.uniforms.uHatchEnabled.value = enabled ? 1.0 : 0.0;
     btnHatch.classList.toggle('active', enabled);
     btnHatch.setAttribute('aria-pressed', String(enabled));
+  });
+
+  btnBgm.addEventListener('click', async () => {
+    clearBgmAutoStart();
+    const playing = await bgm.toggle();
+    syncBgmButton(playing);
   });
 
   speedSlider.addEventListener('input', (e) => {
